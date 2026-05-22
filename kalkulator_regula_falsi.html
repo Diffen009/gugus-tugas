@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Regula Falsi — Metode Numerik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1117;color:#e2e8f0;font-family:'Space Mono',monospace;min-height:100vh;padding:24px 16px 48px}
+.root{max-width:960px;margin:0 auto}
+.header{border:1px solid #1e3a5f;background:linear-gradient(135deg,#0f1e35,#111827);border-radius:12px;padding:20px 28px;margin-bottom:20px;position:relative;overflow:hidden}
+.header::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#3b82f6,#8b5cf6)}
+.badge{display:inline-block;background:rgba(59,130,246,.15);border:1px solid #3b82f6;border-radius:4px;color:#60a5fa;font-size:9px;letter-spacing:2px;padding:3px 8px;margin-bottom:10px}
+.title{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;color:#fff}
+.title span{color:#3b82f6}
+.sub{font-size:11px;color:#64748b;margin-top:5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+.panel{background:#111827;border:1px solid #1e3a5f;border-radius:10px;padding:20px}
+.plabel{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:2px;color:#3b82f6;margin-bottom:14px}
+.formula-box{background:rgba(59,130,246,.07);border:1px solid rgba(59,130,246,.25);border-radius:8px;padding:12px;font-size:12px;color:#93c5fd;margin-bottom:14px;line-height:1.9}
+.formula-box b{color:#fff}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:10px;color:#64748b;margin-bottom:4px}
+.field input{width:100%;background:#0d1117;border:1px solid #1e3a5f;border-radius:6px;color:#e2e8f0;font-family:'Space Mono',monospace;font-size:12px;padding:9px 11px;outline:none;transition:border-color .2s}
+.field input:focus{border-color:#3b82f6}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.divider{height:1px;background:#1e3a5f;margin:12px 0}
+.btn{width:100%;padding:12px;border-radius:8px;border:none;cursor:pointer;font-family:'Orbitron',monospace;font-size:10px;letter-spacing:1.5px;font-weight:700;transition:all .2s}
+.btn-p{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;box-shadow:0 4px 14px rgba(59,130,246,.3);margin-bottom:8px}
+.btn-p:hover{box-shadow:0 6px 20px rgba(59,130,246,.5);transform:translateY(-1px)}
+.btn-r{background:transparent;border:1px solid #1e3a5f;color:#64748b}
+.btn-r:hover{border-color:#64748b;color:#e2e8f0}
+.err-box{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:6px;padding:9px 11px;color:#f87171;font-size:10px;margin-bottom:10px;display:none}
+.hero{background:linear-gradient(135deg,#0f2040,#111827);border:1px solid #3b82f6;border-radius:10px;padding:18px;text-align:center;margin-bottom:12px;box-shadow:0 0 16px rgba(59,130,246,.2)}
+.hero-label{font-size:9px;color:#64748b;font-family:'Orbitron',monospace;letter-spacing:2px}
+.hero-val{font-family:'Orbitron',monospace;font-size:40px;font-weight:900;color:#3b82f6;margin:5px 0 2px}
+.hero-unit{font-size:10px;color:#64748b}
+.chip{display:inline-flex;align-items:center;gap:5px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);border-radius:20px;padding:3px 10px;font-size:9px;color:#10b981;font-family:'Orbitron',monospace;margin-top:8px}
+.dot{width:6px;height:6px;border-radius:50%;background:#10b981;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.2);border-radius:8px;padding:9px;text-align:center}
+.stat-l{font-size:9px;color:#64748b;font-family:'Orbitron',monospace;letter-spacing:1px;margin-bottom:3px}
+.stat-v{font-size:13px;font-weight:700;color:#10b981}
+.sum-tbl{width:100%;border-collapse:collapse;font-size:11px}
+.sum-tbl td{padding:6px 0;border-bottom:1px solid rgba(30,58,95,.4)}
+.sum-tbl td:first-child{color:#64748b}
+.sum-tbl td:last-child{text-align:right}
+.sum-tbl tr:last-child td{border-bottom:none}
+.tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:9px;font-family:'Orbitron',monospace;letter-spacing:1px}
+.tag-g{background:rgba(16,185,129,.15);color:#10b981;border:1px solid rgba(16,185,129,.3)}
+.tag-b{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.3)}
+.section-t{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:2px;color:#8b5cf6;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #1e3a5f}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:10px}
+.bar-bg{flex:1;height:5px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px}
+.tbl-wrap{overflow-x:auto;margin-top:12px}
+.iter-tbl{width:100%;border-collapse:collapse;font-size:10px}
+.iter-tbl th{padding:8px;text-align:center;color:#3b82f6;font-weight:700;letter-spacing:1px;border-bottom:1px solid #1e3a5f;white-space:nowrap;background:rgba(59,130,246,.08)}
+.iter-tbl td{padding:6px 8px;text-align:center;border-bottom:1px solid rgba(30,58,95,.4)}
+.iter-tbl tr:last-child td{border-bottom:none}
+.row-c td{background:rgba(16,185,129,.07);color:#10b981}
+.neg{color:#f87171}.pos{color:#34d399}
+.empty{text-align:center;padding:48px 20px;color:#64748b;font-size:11px}
+.footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:16px;background:#111827;border:1px solid #1e3a5f;border-radius:8px;padding:12px 18px}
+.ft{font-size:10px;color:#64748b}
+</style>
+</head>
+<body>
+<div class="root">
+
+  <div class="header">
+    <div class="badge">▶ TUGAS PORTOFOLIO AKHIR SEMESTER · METODE NUMERIK</div>
+    <div class="title">Kalkulator <span>Estimasi</span> Jarak & Waktu</div>
+    <div class="sub">Palangka Raya → Banjarmasin via Trans-Kalimantan &nbsp;|&nbsp; f(t) = t³ + At² + Bt + C = 0</div>
+  </div>
+
+  <div class="grid2">
+    <!-- INPUT -->
+    <div class="panel">
+      <div class="plabel">① PARAMETER INPUT</div>
+      <div class="formula-box">
+        Model persamaan waktu tempuh:<br>
+        <b>f(t) = t³ + <span id="fa">2</span>t² + (<span id="fb">-15</span>)t + (<span id="fc2">-10</span>) = 0</b>
+      </div>
+      <div class="field">
+        <label>Koefisien A (t²)</label>
+        <input id="cA" value="2" oninput="updateFormula()">
+      </div>
+      <div class="field">
+        <label>Koefisien B (t)</label>
+        <input id="cB" value="-15" oninput="updateFormula()">
+      </div>
+      <div class="field">
+        <label>Konstanta C</label>
+        <input id="cC" value="-10" oninput="updateFormula()">
+      </div>
+      <div class="divider"></div>
+      <div class="field">
+        <label>Jarak Tempuh (km)</label>
+        <input id="dist" value="153">
+      </div>
+      <div class="row2">
+        <div class="field"><label>Interval a</label><input id="iA" value="3"></div>
+        <div class="field"><label>Interval b</label><input id="iB" value="4"></div>
+      </div>
+      <div class="field">
+        <label>Toleransi ε</label>
+        <input id="tol" value="0.001">
+      </div>
+      <div id="err-box" class="err-box"></div>
+      <button class="btn btn-p" onclick="hitung()">HITUNG SEKARANG</button>
+      <button class="btn btn-r" onclick="reset()">↺ RESET DEFAULT</button>
+    </div>
+
+    <!-- RESULT -->
+    <div id="result-col">
+      <div class="panel empty">
+        Masukkan parameter dan klik<br>HITUNG untuk melihat hasil
+      </div>
+    </div>
+  </div>
+
+  <!-- CONVERGENCE + TABLE -->
+  <div id="conv-section" style="display:none;margin-top:16px">
+    <div class="panel" style="margin-bottom:14px">
+      <div class="section-t">② PENURUNAN GALAT |f(c)| PER ITERASI</div>
+      <div id="bars"></div>
+    </div>
+    <div class="panel">
+      <div class="section-t">③ TABEL ITERASI LENGKAP</div>
+      <div class="tbl-wrap">
+        <table class="iter-tbl">
+          <thead>
+            <tr><th>Iter.</th><th>a</th><th>b</th><th>c (Akar)</th><th>f(a)</th><th>f(b)</th><th>f(c)</th><th>|f(c)|</th><th>Status</th></tr>
+          </thead>
+          <tbody id="iter-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="ft">Tugas Portofolio Akhir Semester — Metode Numerik</span>
+    <span class="ft">Program Studi: Teknik Informatika &nbsp;|&nbsp; TA 2025/2026</span>
+  </div>
+</div>
+
+<script>
+function updateFormula() {
+  document.getElementById('fa').textContent  = document.getElementById('cA').value || 'A';
+  document.getElementById('fb').textContent  = document.getElementById('cB').value || 'B';
+  document.getElementById('fc2').textContent = document.getElementById('cC').value || 'C';
+}
+
+function f(t, a, b, c) {
+  return Math.pow(t, 3) + a * Math.pow(t, 2) + b * t + c;
+}
+
+function regulaFalsi(ia, ib, tol, cA, cB, cC) {
+  let a = ia, b = ib;
+  let fa = f(a, cA, cB, cC), fb = f(b, cA, cB, cC);
+  if (fa * fb >= 0) return null;
+  let iters = [], root = a;
+  for (let i = 1; i <= 50; i++) {
+    let c  = b - fb * (b - a) / (fb - fa);
+    let fc = f(c, cA, cB, cC);
+    let err = Math.abs(fc);
+    iters.push({ i, a, b, c, fa, fb, fc, err });
+    root = c;
+    if (err < tol) break;
+    if (fa * fc < 0) { b = c; fb = fc; }
+    else             { a = c; fa = fc; }
+  }
+  return { root, iters };
+}
+
+function toHM(h) {
+  let hh = Math.floor(h), m = Math.round((h - hh) * 60);
+  return hh + ' jam ' + m + ' menit';
+}
+
+function hitung() {
+  let eb = document.getElementById('err-box');
+  eb.style.display = 'none';
+  let cA   = parseFloat(document.getElementById('cA').value);
+  let cB   = parseFloat(document.getElementById('cB').value);
+  let cC   = parseFloat(document.getElementById('cC').value);
+  let dist = parseFloat(document.getElementById('dist').value);
+  let ia   = parseFloat(document.getElementById('iA').value);
+  let ib   = parseFloat(document.getElementById('iB').value);
+  let tol  = parseFloat(document.getElementById('tol').value);
+
+  if ([cA,cB,cC,dist,ia,ib,tol].some(isNaN)) {
+    eb.textContent = '⚠ Semua input harus angka valid!';
+    eb.style.display = 'block'; return;
+  }
+  if (f(ia,cA,cB,cC) * f(ib,cA,cB,cC) >= 0) {
+    eb.textContent = '⚠ f(a) dan f(b) harus berlawanan tanda! Teorema Nilai Antara tidak terpenuhi.';
+    eb.style.display = 'block'; return;
+  }
+
+  let res = regulaFalsi(ia, ib, tol, cA, cB, cC);
+  if (!res) { eb.textContent = '⚠ Gagal konvergen.'; eb.style.display = 'block'; return; }
+
+  let speed = dist / res.root;
+
+  document.getElementById('result-col').innerHTML = `
+    <div>
+      <div class="hero">
+        <div class="hero-label">AKAR — ESTIMASI WAKTU TEMPUH</div>
+        <div class="hero-val">${res.root.toFixed(4)}</div>
+        <div class="hero-unit">jam &nbsp;≈&nbsp; ${toHM(res.root)}</div>
+        <div class="chip"><span class="dot"></span> KONVERGEN · ${res.iters.length} ITERASI</div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-l">JARAK</div><div class="stat-v">${dist} km</div></div>
+        <div class="stat"><div class="stat-l">KECEPATAN</div><div class="stat-v">${speed.toFixed(1)} km/h</div></div>
+        <div class="stat"><div class="stat-l">GALAT AKHIR</div><div class="stat-v">${res.iters.at(-1).err.toFixed(5)}</div></div>
+      </div>
+      <div class="panel">
+        <div class="section-t">RINGKASAN HASIL</div>
+        <table class="sum-tbl">
+          <tr><td>Metode</td><td><span class="tag tag-b">Regula Falsi</span></td></tr>
+          <tr><td>Persamaan</td><td>t³+${cA}t²+(${cB})t+(${cC})</td></tr>
+          <tr><td>Interval [a,b]</td><td>[${ia}, ${ib}] <span class="tag tag-g">IVT ✓</span></td></tr>
+          <tr><td>Toleransi ε</td><td>${tol}</td></tr>
+          <tr><td>Akar t*</td><td style="color:#3b82f6">${res.root.toFixed(4)} jam</td></tr>
+          <tr><td>Jumlah Iterasi</td><td>${res.iters.length}</td></tr>
+          <tr><td>Estimasi Waktu</td><td style="color:#fff;font-weight:700">${toHM(res.root)}</td></tr>
+          <tr><td>Kecepatan Rata-rata</td><td>${speed.toFixed(2)} km/jam</td></tr>
+        </table>
+      </div>
+    </div>`;
+
+  let maxErr = res.iters[0].err;
+  document.getElementById('bars').innerHTML = res.iters.map(it => {
+    let pct = Math.min(100, (it.err / maxErr) * 100);
+    let clr = it.err < 0.1 ? '#10b981' : it.err < 0.5 ? '#f59e0b' : '#ef4444';
+    return `<div class="bar-row">
+      <span style="min-width:56px;color:#64748b">Iterasi ${it.i}</span>
+      <div class="bar-bg"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${clr}"></div></div>
+      <span style="min-width:80px;text-align:right;color:${clr}">|f|=${it.err.toFixed(4)}</span>
+    </div>`;
+  }).join('');
+
+  let last = res.iters.length - 1;
+  document.getElementById('iter-body').innerHTML = res.iters.map((it, idx) => `
+    <tr class="${idx === last ? 'row-c' : ''}">
+      <td>${it.i}</td>
+      <td>${it.a.toFixed(4)}</td>
+      <td>${it.b.toFixed(4)}</td>
+      <td style="color:#93c5fd;font-weight:700">${it.c.toFixed(4)}</td>
+      <td class="${it.fa < 0 ? 'neg' : 'pos'}">${it.fa.toFixed(4)}</td>
+      <td class="${it.fb < 0 ? 'neg' : 'pos'}">${it.fb.toFixed(4)}</td>
+      <td class="${it.fc < 0 ? 'neg' : 'pos'}">${it.fc.toFixed(4)}</td>
+      <td>${it.err.toFixed(5)}</td>
+      <td>${idx === last ? '<span class="tag tag-g">KONVERGEN</span>' : '<span style="color:#f59e0b;font-size:9px">LANJUT →</span>'}</td>
+    </tr>`).join('');
+
+  document.getElementById('conv-section').style.display = 'block';
+}
+
+function reset() {
+  document.getElementById('cA').value   = '2';
+  document.getElementById('cB').value   = '-15';
+  document.getElementById('cC').value   = '-10';
+  document.getElementById('dist').value = '153';
+  document.getElementById('iA').value   = '3';
+  document.getElementById('iB').value   = '4';
+  document.getElementById('tol').value  = '0.001';
+  document.getElementById('result-col').innerHTML = '<div class="panel empty">Masukkan parameter dan klik<br>HITUNG untuk melihat hasil</div>';
+  document.getElementById('conv-section').style.display = 'none';
+  document.getElementById('err-box').style.display = 'none';
+  updateFormula();
+}
+
+updateFormula();
+</script>
+</body>
+</html>
